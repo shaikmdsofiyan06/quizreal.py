@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuizMaster Pro</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <button class="theme-toggle" onclick="toggleTheme()">
+        <span class="theme-icon" id="theme-icon">🌙</span>
+        <span id="theme-text">Dark</span>
+    </button>
+
+    <div class="container">
+        <header>
+            <h1>QuizMaster Pro</h1>
+            <p>Test Your Knowledge</p>
+        </header>
+
+        <div id="login-section" class="section">
+            <div class="card auth-card">
+                <div class="auth-tabs">
+                    <button class="auth-tab active" data-auth="login">Login</button>
+                    <button class="auth-tab" data-auth="register">Register</button>
+                </div>
+                <form id="login-form" class="auth-form">
+                    <input type="text" id="username" placeholder="Username" required>
+                    <input type="password" id="password" placeholder="Password">
+                    <button type="submit" class="btn-primary">Start Quiz</button>
+                </form>
+                <form id="register-form" class="auth-form hidden">
+                    <input type="text" id="reg-username" placeholder="Username" required>
+                    <input type="email" id="reg-email" placeholder="Email (optional)">
+                    <input type="password" id="reg-password" placeholder="Password" required>
+                    <button type="submit" class="btn-primary">Create Account</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="dashboard-section" class="section hidden">
+            <div class="user-info">
+                <div>
+                    <span id="welcome-user"></span>
+                    <span id="user-points" class="points-badge"></span>
+                </div>
+                <div class="user-actions">
+                    <button class="btn-secondary btn-sm" onclick="showProfile()">Profile</button>
+                    <button id="achievements-btn" class="btn-secondary btn-sm" onclick="showAchievements()">
+                        <span class="achievement-icon">🏆</span> Achievements
+                    </button>
+                    <button id="admin-btn" class="btn-primary btn-sm hidden" onclick="showAdminPanel()">Admin</button>
+                    <button id="logout-btn" class="btn-secondary btn-sm">Logout</button>
+                </div>
+            </div>
+
+            <div class="difficulty-selector card">
+                <h3>Select Difficulty</h3>
+                <div class="difficulty-options">
+                    <label class="diff-option active" data-diff="easy">
+                        <input type="radio" name="difficulty" value="easy" checked>
+                        <span class="diff-name">Easy</span>
+                        <span class="diff-timer">⏱ 30s</span>
+                        <span class="diff-multi">×1 pts</span>
+                    </label>
+                    <label class="diff-option" data-diff="medium">
+                        <input type="radio" name="difficulty" value="medium">
+                        <span class="diff-name">Medium</span>
+                        <span class="diff-timer">⏱ 20s</span>
+                        <span class="diff-multi">×1.5 pts</span>
+                    </label>
+                    <label class="diff-option" data-diff="hard">
+                        <input type="radio" name="difficulty" value="hard">
+                        <span class="diff-name">Hard</span>
+                        <span class="diff-timer">⏱ 15s</span>
+                        <span class="diff-multi">×2 pts</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="categories-grid" id="categories-container"></div>
+
+            <div class="tabs">
+                <button class="tab-btn active" data-tab="leaderboard">Leaderboard</button>
+                <button class="tab-btn" data-tab="history">History</button>
+                <button class="tab-btn" data-tab="stats">Stats</button>
+                <button class="tab-btn" data-tab="achievements">Achievements</button>
+            </div>
+
+            <div id="leaderboard" class="tab-content active">
+                <select id="leaderboard-category">
+                    <option value="all">All Categories</option>
+                </select>
+                <table class="leaderboard-table">
+                    <thead>
+                        <tr><th>Rank</th><th>Player</th><th>Best</th><th>Points</th><th>Attempts</th></tr>
+                    </thead>
+                    <tbody id="leaderboard-body"></tbody>
+                </table>
+            </div>
+
+            <div id="history" class="tab-content hidden">
+                <div id="history-list"></div>
+            </div>
+
+            <div id="stats" class="tab-content hidden">
+                <div class="stats-grid">
+                    <div class="stat-box"><div class="value" id="stat-attempts">0</div><div class="label">Attempts</div></div>
+                    <div class="stat-box"><div class="value" id="stat-avg">0%</div><div class="label">Average</div></div>
+                    <div class="stat-box"><div class="value" id="stat-best">0%</div><div class="label">Best</div></div>
+                    <div class="stat-box"><div class="value" id="stat-points">0</div><div class="label">Points</div></div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="statsChart"></canvas>
+                </div>
+            </div>
+
+            <div id="achievements-tab" class="tab-content hidden">
+                <div id="achievements-grid" class="achievements-grid"></div>
+            </div>
+        </div>
+
+        <div id="quiz-section" class="section hidden">
+            <div class="quiz-header">
+                <div>
+                    <h2 id="quiz-category"></h2>
+                    <p>Question <span id="current-q">1</span> of <span id="total-q"></span> · <span id="quiz-difficulty"></span></p>
+                </div>
+                <div class="quiz-info">
+                    <div class="timer" id="question-timer">
+                        <span id="timer">30</span>
+                    </div>
+                    <div class="points-display">
+                        +<span id="current-points">1</span> pts
+                    </div>
+                </div>
+            </div>
+
+            <div class="progress-bar">
+                <div id="progress" class="progress-fill"></div>
+            </div>
+
+            <div class="quiz-card">
+                <p id="question-text"></p>
+                <div id="options-container"></div>
+            </div>
+
+            <div class="quiz-actions">
+                <button id="skip-btn" class="btn-secondary">Skip</button>
+                <button id="prev-btn" class="btn-secondary" disabled>Previous</button>
+                <button id="next-btn" class="btn-primary">Next</button>
+                <button id="submit-btn" class="btn-success hidden">Submit Quiz</button>
+            </div>
+        </div>
+
+        <div id="results-section" class="section hidden">
+            <div class="results-card">
+                <h2>Quiz Complete!</h2>
+                <div class="score-circle" id="score-circle">
+                    <span id="final-score"></span>
+                    <small>Percentage</small>
+                </div>
+                <div class="grade" id="grade"></div>
+                <div class="points-earned">
+                    +<span id="points-earned"></span> points
+                </div>
+                <div class="stats-row">
+                    <div class="stat-item">
+                        <span id="correct-count"></span><small>Correct</small>
+                    </div>
+                    <div class="stat-item">
+                        <span id="time-taken"></span><small>Time</small>
+                    </div>
+                    <div class="stat-item">
+                        <span id="rank-info"></span><small>Rank</small>
+                    </div>
+                </div>
+            </div>
+
+            <div id="mistakes-section" class="hidden">
+                <h3>Review Mistakes</h3>
+                <div id="mistakes-list"></div>
+            </div>
+
+            <div class="action-buttons">
+                <button id="retry-btn" class="btn-primary">Try Again</button>
+                <button id="home-btn" class="btn-secondary">Back to Dashboard</button>
+            </div>
+        </div>
+
+        <div id="profile-section" class="section hidden">
+            <div class="card">
+                <h2>My Profile</h2>
+                <div class="profile-info">
+                    <p><strong>Username:</strong> <span id="profile-username"></span></p>
+                    <p><strong>Email:</strong> <span id="profile-email"></span></p>
+                    <p><strong>Member since:</strong> <span id="profile-joined"></span></p>
+                    <p><strong>Total Points:</strong> <span id="profile-points"></span></p>
+                </div>
+                <form id="profile-form" class="profile-edit">
+                    <input type="email" id="edit-email" placeholder="New Email">
+                    <input type="password" id="edit-password" placeholder="New Password">
+                    <button type="submit" class="btn-primary">Update Profile</button>
+                </form>
+                <button onclick="closeProfile()" class="btn-secondary">Close</button>
+            </div>
+        </div>
+
+        <div id="achievements-modal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>🏆 Achievements</h2>
+                    <button onclick="closeAchievements()" class="close-modal">&times;</button>
+                </div>
+                <div id="achievements-list" class="achievements-grid"></div>
+            </div>
+        </div>
+
+        <div id="admin-section" class="section hidden">
+            <div class="card">
+                <h2>Admin Panel</h2>
+                <div class="admin-tabs">
+                    <button class="admin-tab active" data-admin="users">Users</button>
+                    <button class="admin-tab" data-admin="questions">Questions</button>
+                </div>
+                <div id="admin-users" class="admin-content">
+                    <table class="admin-table">
+                        <thead><tr><th>ID</th><th>Username</th><th>Email</th><th>Attempts</th><th>Best</th><th>Action</th></tr></thead>
+                        <tbody id="admin-users-body"></tbody>
+                    </table>
+                </div>
+                <div id="admin-questions" class="admin-content hidden">
+                    <form id="add-question-form" class="add-question-form">
+                        <select id="new-q-category">
+                            <option value="General Knowledge">General Knowledge</option>
+                            <option value="Science & Tech">Science & Tech</option>
+                            <option value="Mathematics">Mathematics</option>
+                            <option value="History">History</option>
+                            <option value="Geography">Geography</option>
+                            <option value="Sports">Sports</option>
+                            <option value="Programming">Programming</option>
+                            <option value="Movies & Entertainment">Movies & Entertainment</option>
+                            <option value="Music">Music</option>
+                            <option value="Food & Cooking">Food & Cooking</option>
+                        </select>
+                        <input type="text" id="new-q-text" placeholder="Question" required>
+                        <input type="text" id="new-q-opt1" placeholder="Option 1" required>
+                        <input type="text" id="new-q-opt2" placeholder="Option 2" required>
+                        <input type="text" id="new-q-opt3" placeholder="Option 3" required>
+                        <input type="text" id="new-q-opt4" placeholder="Option 4" required>
+                        <input type="text" id="new-q-answer" placeholder="Correct Answer" required>
+                        <input type="text" id="new-q-explanation" placeholder="Explanation">
+                        <select id="new-q-difficulty">
+                            <option value="easy">Easy</option>
+                            <option value="medium">Medium</option>
+                            <option value="hard">Hard</option>
+                        </select>
+                        <button type="submit" class="btn-success">Add Question</button>
+                    </form>
+                    <div id="questions-list" class="questions-list"></div>
+                </div>
+                <button onclick="goHome()" class="btn-secondary">Back</button>
+            </div>
+        </div>
+
+        <div id="achievement-toast" class="achievement-toast hidden">
+            <span class="toast-icon"></span>
+            <span class="toast-text"></span>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
